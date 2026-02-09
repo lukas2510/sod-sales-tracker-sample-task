@@ -14,7 +14,10 @@ export async function getMongoClient(): Promise<MongoClient> {
   }
 
   const uri = process.env.MONGODB_URI;
-  const options = {};
+  const options = {
+    maxPoolSize: 1,
+    serverSelectionTimeoutMS: 5000,
+  };
 
   if (process.env.NODE_ENV === "development") {
     // In development mode, use a global variable so that the value
