@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import confetti from "canvas-confetti";
 
 interface AdminPanelProps {
@@ -21,14 +21,15 @@ export default function AdminPanel({
   const [setCountValue, setSetCountValue] = useState(0);
   const [error, setError] = useState("");
 
-  // Check for stored API key on mount
-  useEffect(() => {
+  // Restore a stored API key when the panel opens
+  const handleOpen = () => {
     const storedKey = localStorage.getItem("solardet_api_key");
     if (storedKey) {
       setApiKey(storedKey);
       setIsAuthenticated(true);
     }
-  }, []);
+    setIsOpen(true);
+  };
 
   const handleLogin = () => {
     if (apiKey.trim()) {
@@ -100,7 +101,7 @@ export default function AdminPanel({
   if (!isOpen) {
     return (
       <button
-        onClick={() => setIsOpen(true)}
+        onClick={handleOpen}
         className="w-full xl:w-auto xl:fixed xl:bottom-6 xl:right-12 glass rounded-xl xl:rounded-full p-4 hover:bg-white/10 transition-all duration-200 group mt-8 mb-20 xl:my-0 flex justify-center items-center gap-2"
         aria-label="Open admin panel"
         title="Admin Panel"

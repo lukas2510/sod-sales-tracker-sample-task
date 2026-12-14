@@ -1,17 +1,27 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSalesData, incrementSales, setSalesCount } from "@/lib/sales";
 import { logger } from "@/lib/logger";
 
+// Each sale is one document, so a bound keeps one request from writing millions of them
+const MAX_SALES_PER_REQUEST = 10_000;
+
 // Schema for POST request body validation
 const postBodySchema = z
   .object({
-    increment: z.number().int().positive().optional(),
-    setCount: z.number().int().nonnegative().optional(),
+    increment: z.number().int().positive().max(MAX_SALES_PER_REQUEST).optional(),
+    setCount: z.number().int().nonnegative().max(MAX_SALES_PER_REQUEST).optional(),
   })
   .refine((data) => data.increment !== undefined || data.setCount !== undefined, {
     message: "Either 'increment' or 'setCount' is required",
   });
+
+// Compares hashes so the comparison takes the same time for every key of any length
+function isValidApiKey(given: string, expected: string): boolean {
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(given), digest(expected));
+}
 
 /**
  * GET /api/sales
@@ -54,7 +64,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!apiKey || apiKey !== expectedApiKey) {
+  if (!apiKey || !isValidApiKey(apiKey, expectedApiKey)) {
     return NextResponse.json(
       { error: "Unauthorized - Invalid API key" },
       { status: 401 }

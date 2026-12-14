@@ -14,53 +14,66 @@ interface SalesData {
   hasMore: boolean;
 }
 
+const LOAD_ERROR = "Unable to load sales data. Please try again later.";
+
+async function loadSalesData(page: number): Promise<SalesData> {
+  const response = await fetch(`/api/sales?page=${page}&limit=${PAGE_SIZE}`);
+  if (!response.ok) {
+    throw new Error("Failed to fetch sales data");
+  }
+  const data = await response.json();
+  return { count: data.count, timestamps: data.timestamps, hasMore: data.hasMore };
+}
+
 export default function Home() {
   const [salesData, setSalesData] = useState<SalesData>({ count: 0, timestamps: [], hasMore: false });
   const [isLoading, setIsLoading] = useState(false);
-  const [isPageLoading, setIsPageLoading] = useState(false);
+  const [isPageLoading, setIsPageLoading] = useState(true);
   const [isAnimating, setIsAnimating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
   const totalPages = Math.ceil(salesData.count / PAGE_SIZE) || 1;
 
-  // Fetch sales data for a specific page
+  // Fetch sales data for a specific page; silent polls show no error
   const fetchSalesData = useCallback(async (page: number, showLoading = false) => {
-    if (showLoading) setIsPageLoading(true);
     try {
-      const response = await fetch(`/api/sales?page=${page}&limit=${PAGE_SIZE}`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch sales data");
-      }
-      const data = await response.json();
-
-      setSalesData({
-        count: data.count,
-        timestamps: data.timestamps,
-        hasMore: data.hasMore,
-      });
+      setSalesData(await loadSalesData(page));
       setError(null);
     } catch (err) {
       logger.error("Error fetching sales:", err);
-      // Only set error on initial load or manual fetch, not silent polls
       if (showLoading) {
-        setError("Unable to load sales data. Please try again later.");
+        setError(LOAD_ERROR);
       }
-    } finally {
-      if (showLoading) setIsPageLoading(false);
     }
   }, []);
 
-  // Handle page navigation
+  // The effect below fetches the new page
   const handlePageChange = useCallback((page: number) => {
+    setIsPageLoading(true);
     setCurrentPage(page);
-    fetchSalesData(page, true);
-  }, [fetchSalesData]);
+  }, []);
 
-  // Initial fetch when page changes
+  // Fetch on the first render and whenever the page changes; ignore the answer if the page changed meanwhile
   useEffect(() => {
-    fetchSalesData(currentPage, true);
-  }, [fetchSalesData, currentPage]);
+    let ignore = false;
+    loadSalesData(currentPage)
+      .then((data) => {
+        if (ignore) return;
+        setSalesData(data);
+        setError(null);
+      })
+      .catch((err) => {
+        logger.error("Error fetching sales:", err);
+        if (!ignore) setError(LOAD_ERROR);
+      })
+      .finally(() => {
+        if (!ignore) setIsPageLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [currentPage]);
 
   // Poll for updates from other clients
   useEffect(() => {

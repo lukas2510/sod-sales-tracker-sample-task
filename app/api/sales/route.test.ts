@@ -197,6 +197,7 @@ describe("/api/sales", () => {
       { value: 0, description: "zero increment" },
       { value: 1.5, description: "float increment" },
       { value: 3.14159, description: "decimal increment" },
+      { value: 10_001, description: "increment above the limit" },
     ])("should return 400 for $description", async ({ value }) => {
       const request = new NextRequest("http://localhost/api/sales", {
         method: "POST",
@@ -214,6 +215,7 @@ describe("/api/sales", () => {
       { value: -100, description: "large negative setCount" },
       { value: 1.5, description: "float setCount" },
       { value: 50.99, description: "decimal setCount" },
+      { value: 10_001, description: "setCount above the limit" },
     ])("should return 400 for $description", async ({ value }) => {
       const request = new NextRequest("http://localhost/api/sales", {
         method: "POST",
