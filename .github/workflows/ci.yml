@@ -55,9 +55,6 @@ jobs:
           cache: "npm"
       - run: npm ci
       - run: npm run build
-        env:
-          MONGODB_URI: ${{ secrets.MONGODB_URI }}
-          SALES_API_KEY: test-key
 
   test:
     name: Test
