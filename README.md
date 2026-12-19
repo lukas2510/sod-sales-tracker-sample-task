@@ -33,6 +33,9 @@ Next.js 16 (App Router, API routes), React 18, TypeScript, Tailwind CSS, MongoDB
   The API compares SHA-256 digests of the keys with `timingSafeEqual`, so the response time does not reveal how much of a guessed key is right.
 - **Polling instead of WebSockets.**
   A 3-second poll is enough for a team dashboard and works on serverless hosting without extra infrastructure.
+- **A database that stays awake.**
+  A Vercel cron job reads the API once a day, so the free MongoDB Atlas cluster never pauses for inactivity.
+  A failed connection is not cached, so the app recovers on the next request after an outage.
 - **Accessibility.**
   An `aria-live` region announces new counts to screen readers.
 
@@ -51,7 +54,7 @@ This is an MVP; a production version would add:
 |---|---|---|
 | Lint (ESLint, Next.js rules) | `npm run lint` | yes |
 | Type check | `npm run typecheck` | yes |
-| Unit and API tests (Vitest, 53 tests) | `npm test` | yes |
+| Unit and API tests (Vitest, 56 tests) | `npm test` | yes |
 | Dependency audit | `npm audit --audit-level=high` | yes |
 | Production build | `npm run build` | yes |
 
