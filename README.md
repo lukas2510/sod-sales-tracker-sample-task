@@ -6,6 +6,8 @@ A full-stack web app that counts a sales team's closed deals and celebrates each
 Anyone can watch the counter; only the team, holding an API key, can change it.
 I built it in January 2026 as a take-home assignment; [TASK.md](TASK.md) is the original brief.
 
+**Live demo:** https://sod-sales-tracker-sample-task.vercel.app
+
 ![The tracker: a large counter of closed deals, and below it the history of each sale with its timestamp](assets/screenshot.png)
 
 ## Features
